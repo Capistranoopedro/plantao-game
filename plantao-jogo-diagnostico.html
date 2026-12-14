@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0F1E2D">
+<title>Plantão: jogo de diagnóstico</title>
+<style>
+:root{--fundo:#F2F5F7;--papel:#fff;--tinta:#14222F;--apoio:#5D7083;--linha:#DCE4EA;--acento:#0E7A86;--acento-esc:#0A5C65;--alerta:#C23B34;--ambar:#B7791F;--marinho:#0F1E2D;--marinho2:#1B3044;--menta:#6FD3CF;--coral:#FF8A7E;--serif:Charter,"Iowan Old Style","Palatino Linotype",Georgia,serif}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:#DDE5EB;color:var(--tinta);font:16px/1.5 "Avenir Next","Segoe UI",system-ui,sans-serif;touch-action:manipulation}
+.app{max-width:560px;margin:0 auto;min-height:100vh;min-height:100dvh;background:var(--fundo);display:flex;flex-direction:column}
+.hero{background:var(--marinho);color:#fff;padding:calc(14px + env(safe-area-inset-top,0px)) 20px 22px;border-radius:0 0 24px 24px}
+.topo{display:flex;justify-content:space-between;align-items:center}
+.topo strong{font:600 1.1rem var(--serif)}
+.pts{background:var(--marinho2);padding:4px 12px;border-radius:99px;font-size:.85rem;font-variant-numeric:tabular-nums}
+.prog{display:flex;gap:4px;margin:14px 0 18px}
+.prog i{flex:1;height:4px;border-radius:2px;background:#2A4157}
+.prog i.ok{background:var(--menta)}
+.prog i.at{background:#fff}
+h1{font:600 1.7rem/1.2 var(--serif);margin:22px 0 8px}
+.lead{margin:0;color:#B8C8D4}
+.pac{display:flex;gap:12px;align-items:center}
+.mono{flex:none;width:44px;height:44px;border-radius:50%;background:var(--marinho2);color:var(--menta);display:grid;place-items:center;font:600 1.2rem var(--serif)}
+.pac b{display:block;font-size:1.05rem}
+.pac span{color:#9FB4C4;font-size:.85rem}
+.queixa{margin:16px 0 0;font:1.25rem/1.4 var(--serif)}
+.sinais{display:grid;grid-template-columns:repeat(4,1fr);margin-top:18px;background:#0A1621;border:1px solid #243A4E;border-radius:12px;overflow:hidden}
+.sinais div{padding:10px 2px;text-align:center;border-left:1px solid #243A4E}
+.sinais div:first-child{border-left:0}
+.sinais b{display:block;font-size:1.35rem;line-height:1.2;font-variant-numeric:tabular-nums}
+.sinais span{font-size:.7rem;color:#8EA6B8}
+.sinais .anormal b{color:var(--coral)}
+.conteudo{flex:1;padding:16px 16px 20px}
+h2{font:600 1.2rem/1.25 var(--serif);margin:18px 0 10px}
+.sub{color:var(--apoio);font-size:.9rem;margin:0 0 12px}
+.abas{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;margin-bottom:14px;background:#E3EAEF;border-radius:12px}
+.aba{border:0;background:transparent;padding:8px 4px;border-radius:9px;font:inherit;font-size:.9rem;font-weight:600;color:var(--apoio);cursor:pointer}
+.aba small{display:block;font-weight:400;font-size:.72rem}
+.aba[aria-selected=true]{background:var(--papel);color:var(--tinta);box-shadow:0 1px 2px rgba(15,30,45,.14)}
+.item{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:54px;padding:12px 14px;margin-bottom:8px;background:var(--papel);border:1px solid var(--linha);border-radius:12px;font:inherit;text-align:left;color:inherit;cursor:pointer}
+button.item:active{background:var(--fundo)}
+.chip{flex:none;font-size:.8rem;font-weight:600;color:var(--apoio);background:var(--fundo);border-radius:99px;padding:2px 10px}
+.item.feito{display:block;cursor:default;border-left:4px solid var(--acento);animation:ent .25s}
+.item.feito.f{border-left-color:var(--apoio)}
+.item.feito.e{border-left-color:var(--ambar)}
+.feito b{display:block;font-size:.85rem;color:var(--apoio);font-weight:600}
+.feito p{margin:2px 0 0}
+@keyframes ent{from{opacity:0;transform:translateY(4px)}}
+.barra{position:sticky;bottom:0;display:flex;align-items:center;gap:16px;padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));background:var(--papel);border-top:1px solid var(--linha)}
+.barra small{display:block;color:var(--apoio);font-size:.75rem;line-height:1.2}
+.barra b{font-size:1.3rem;line-height:1.2;font-variant-numeric:tabular-nums}
+.btn{flex:1;min-height:52px;padding:0 18px;border:0;border-radius:12px;background:var(--acento);color:#fff;font:inherit;font-size:1rem;font-weight:600;cursor:pointer}
+.btn:active{background:var(--acento-esc)}
+.btn.cheio{display:block;width:100%;flex:none;margin-top:12px}
+.btn.sec{background:transparent;color:var(--tinta);border:1px solid var(--linha)}
+button:focus-visible{outline:3px solid var(--acento);outline-offset:2px}
+.passos{list-style:none;padding:0;margin:0 0 16px;counter-reset:p}
+.passos li{counter-increment:p;display:flex;gap:14px;padding:14px;margin-bottom:8px;background:var(--papel);border:1px solid var(--linha);border-radius:12px}
+.passos li::before{content:counter(p);flex:none;width:28px;height:28px;border-radius:50%;background:var(--marinho);color:#fff;display:grid;place-items:center;font-size:.9rem;font-weight:600}
+.passos b{display:block}
+.passos span{color:var(--apoio);font-size:.9rem}
+.centro{text-align:center;padding:8px 0 4px}
+.centro h2{margin:6px 0 4px}
+.sel{width:64px;height:64px;margin:0 auto 10px;border-radius:50%;display:grid;place-items:center;background:var(--acento);color:#fff;font-size:1.8rem}
+.sel.erro{background:var(--alerta)}
+.grande{font:600 4rem/1 var(--serif);font-variant-numeric:tabular-nums}
+.painel{padding:14px 16px;margin-bottom:12px;background:var(--papel);border:1px solid var(--linha);border-radius:12px}
+.painel>b{display:block;margin-bottom:2px}
+.painel p{margin:0}
+.painel .sub{margin:0}
+.lin{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--linha)}
+.lin:first-child{border-top:0}
+.nota{margin:20px 0 0;color:var(--apoio);font-size:.8rem;text-align:center}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app" id="jogo"></div>
+<script>
+const CASOS=[
+{nome:'Sr. Antônio',idade:58,queixa:'“Parece que tem um peso em cima do meu peito. Começou há 40 minutos e não passa.”',
+v:[['PA mmHg','150/95',1],['FC bpm','102',1],['Temp. °C','36,6',0],['SpO₂ %','96',0]],
+p:[['Para onde a dor se espalha?','Para o braço esquerdo e a mandíbula. Estou suando frio.'],
+['A dor muda ao respirar fundo ou ao se mexer?','Não muda. É um aperto constante.'],
+['Tem doenças ou fatores de risco?','Pressão alta sem tratamento e fumo há 30 anos. Meu pai morreu de infarto aos 55.'],
+['Sente azia ou a dor tem relação com comida?','Não comi nada hoje e não sinto azia.']],
+f:[['Ausculta cardíaca','Ritmo regular, sem sopros.'],
+['Ausculta pulmonar','Murmúrio vesicular presente, sem ruídos anormais.'],
+['Pele e perfusão','Pele pálida, fria e suada.']],
+e:[['Eletrocardiograma','Supradesnivelamento do segmento ST de V2 a V5.'],
+['Troponina','Muito acima do valor de referência.'],
+['Raio-X de tórax','Área cardíaca e mediastino normais, pulmões limpos.'],
+['Hemograma','Leucócitos 11.000/mm³, sem outras alterações.']],
+opcoes:['Infarto agudo do miocárdio','Doença do refluxo gastroesofágico','Embolia pulmonar','Pericardite aguda'],
+exp:'Dor em aperto com irradiação, sudorese, fatores de risco e supra de ST em V2–V5 caracterizam o infarto com supradesnivelamento do ST. Na vida real o ECG vem primeiro, e o tratamento não espera a troponina.'},
+
+{nome:'Camila',idade:24,queixa:'“Ontem a dor começou em volta do umbigo. Hoje está embaixo, do lado direito, e vomitei duas vezes.”',
+v:[['PA mmHg','118/72',0],['FC bpm','98',0],['Temp. °C','37,9',1],['SpO₂ %','99',0]],
+p:[['Como a dor mudou desde ontem?','Começou difusa, perto do umbigo, e foi descendo para o lado direito. Piora quando tusso ou ando.'],
+['Como estão o apetite e o intestino?','Sem fome nenhuma. O intestino está normal.'],
+['Sente ardência ao urinar?','Não.'],
+['Quando foi a última menstruação?','Há três semanas, dentro do esperado.']],
+f:[['Palpação do abdome','Dor intensa na fossa ilíaca direita, com defesa muscular.'],
+['Descompressão brusca (Blumberg)','Positiva: a dor piora muito ao soltar a mão.'],
+['Punho-percussão lombar (Giordano)','Negativa.']],
+e:[['Hemograma','Leucócitos 15.200/mm³ com desvio à esquerda.'],
+['Urina tipo 1','Sem alterações relevantes.'],
+['Beta-hCG','Negativo.'],
+['Ultrassom de abdome','Apêndice não compressível, com 9 mm de diâmetro e líquido ao redor.']],
+opcoes:['Apendicite aguda','Gastroenterite aguda','Cólica renal','Infecção urinária'],
+exp:'A dor que migra do umbigo para a fossa ilíaca direita, com falta de apetite, febre baixa, Blumberg positivo e leucocitose é o quadro clássico de apendicite. Urina normal e Giordano negativo afastam as causas urinárias.'},
+
+{nome:'Juliana',idade:32,queixa:'“Faltou ar de repente hoje de manhã e dói quando respiro fundo. Cheguei de viagem ontem.”',
+v:[['PA mmHg','110/70',0],['FC bpm','118',1],['Temp. °C','37,2',0],['SpO₂ %','91',1]],
+p:[['De onde você voltou?','De Lisboa, num voo de 10 horas. Fiquei quase o tempo todo sentada.'],
+['Usa algum medicamento?','Anticoncepcional há 6 anos.'],
+['Tem tosse ou febre?','Um pouco de tosse seca. Sem febre.'],
+['Já teve algo parecido?','Nunca.']],
+f:[['Ausculta pulmonar','Murmúrio vesicular preservado, sem estertores.'],
+['Membros inferiores','Panturrilha direita inchada, quente e dolorida à palpação.'],
+['Ausculta cardíaca','Taquicardia regular, sem sopros.']],
+e:[['Raio-X de tórax','Sem alterações evidentes.'],
+['D-dímero','Muito elevado.'],
+['Angiotomografia de tórax','Falha de enchimento em ramo da artéria pulmonar direita.'],
+['Gasometria arterial','Hipoxemia leve, com alcalose respiratória.']],
+opcoes:['Embolia pulmonar','Pneumonia','Pneumotórax','Crise de ansiedade'],
+exp:'Falta de ar súbita com dor ao respirar, taquicardia, hipoxemia, sinais de trombose na perna, voo longo e anticoncepcional formam o quadro típico de embolia pulmonar. Pulmão limpo e raio-X normal não a afastam.'},
+
+{nome:'Rafael',idade:19,queixa:'“Minha cabeça nunca doeu assim. A luz machuca meus olhos e não consigo encostar o queixo no peito.”',
+v:[['PA mmHg','100/60',1],['FC bpm','124',1],['Temp. °C','39,6',1],['SpO₂ %','97',0]],
+p:[['Quando começou?','Ontem à noite, com febre. Hoje a dor de cabeça ficou insuportável e vomitei.'],
+['Mora com outras pessoas?','Numa república com seis colegas. Um deles ficou doente na semana passada.'],
+['Apareceu alguma mancha na pele?','Uns pontinhos roxos nas pernas, hoje.'],
+['Sente dor atrás dos olhos, no corpo ou tem diarreia?','Dor no corpo todo, mas nada atrás dos olhos. Sem diarreia.']],
+f:[['Rigidez de nuca','Presente: não consegue flexionar o pescoço.'],
+['Sinais de Kernig e Brudzinski','Ambos positivos.'],
+['Pele','Petéquias e algumas lesões arroxeadas nos membros inferiores.']],
+e:[['Líquor (punção lombar)','Turvo, com neutrófilos aumentados, glicose muito baixa e proteína alta.'],
+['Hemograma','Leucocitose acentuada com desvio à esquerda.'],
+['NS1 para dengue','Negativo.'],
+['Tomografia de crânio','Sem massas e sem sinais de hipertensão intracraniana.']],
+opcoes:['Meningite bacteriana','Dengue','Enxaqueca','Sinusite aguda'],
+exp:'Febre alta, dor de cabeça, vômitos, rigidez de nuca, Kernig e Brudzinski positivos e petéquias sugerem meningite meningocócica. O líquor turvo com neutrófilos e glicose baixa confirma o padrão bacteriano. Na prática, o antibiótico não espera os exames.'},
+
+{nome:'Larissa',idade:29,queixa:'“Estou com febre alta há três dias e uma dor atrás dos olhos que não passa. O corpo todo dói.”',
+v:[['PA mmHg','110/70',0],['FC bpm','96',0],['Temp. °C','39,1',1],['SpO₂ %','98',0]],
+p:[['Como tem sido a febre?','Chega a 39 °C, começou de repente e cede pouco com remédio.'],
+['Tem tosse, coriza ou dor de garganta?','Nada disso. Só dor no corpo, enjoo e muito cansaço.'],
+['Há casos parecidos perto de você?','Três vizinhos tiveram dengue este mês, e há água parada no terreno ao lado.']],
+f:[['Pele','Manchas avermelhadas leves no tronco e pontinhos roxos nos braços.'],
+['Prova do laço','Positiva.']],
+e:[['Hemograma','Plaquetas 82.000/mm³, hematócrito 46% e leucócitos 3.100/mm³.'],
+['NS1 para dengue','Positivo.'],
+['Raio-X de tórax','Sem alterações.']],
+opcoes:['Dengue','Influenza (gripe)','Leptospirose','Mononucleose'],
+exp:'Febre alta há poucos dias, dor atrás dos olhos e no corpo, manchas na pele, prova do laço positiva, plaquetas baixas, hematócrito alto e NS1 positivo indicam dengue. Sem sintomas respiratórios, a gripe fica menos provável. Vigiar os sinais de alarme e hidratar bem é essencial.'},
+
+{nome:'Lucas',idade:22,queixa:'“Estou com uma sede enorme, fazendo xixi toda hora e agora com dor de barriga e enjoo. Perdi uns 6 quilos no último mês.”',
+v:[['PA mmHg','100/60',1],['FC bpm','118',1],['Temp. °C','36,8',0],['SpO₂ %','98',0]],
+p:[['Como estão a sede e a urina?','Bebo água o tempo todo e urino várias vezes, até de madrugada.'],
+['Mudou algo na alimentação ou no peso?','Como normalmente, mas emagreci 6 kg em um mês sem fazer dieta.'],
+['Alguém na família tem diabetes?','Minha avó tem diabetes.']],
+f:[['Respiração','Rápida e profunda, com hálito cheirando a fruta madura.'],
+['Hidratação','Boca e língua secas, pele com elasticidade diminuída.']],
+e:[['Glicemia capilar','Acima de 500 mg/dL.'],
+['Gasometria arterial','pH 7,10 com bicarbonato muito baixo.'],
+['Cetonas na urina','Fortemente positivas.']],
+opcoes:['Cetoacidose diabética','Pancreatite aguda','Gastroenterite aguda','Crise de ansiedade'],
+exp:'Sede, urina em excesso, perda de peso, respiração rápida e profunda com hálito cetônico, glicemia muito alta, acidose e cetonas positivas indicam cetoacidose diabética, aqui como primeira manifestação do diabetes tipo 1. O tratamento é com insulina e hidratação.'},
+
+{nome:'Sra. Helena',idade:71,queixa:'“Minha boca entortou e meu braço direito ficou fraco de repente. Foi há uma hora.”',
+v:[['PA mmHg','188/102',1],['FC bpm','88',0],['Temp. °C','36,5',0],['SpO₂ %','96',0]],
+p:[['Como tudo começou?','De repente, enquanto eu tomava café. Estava bem até então.'],
+['Tem doenças ou usa remédios?','Pressão alta e uma arritmia no coração. Parei o anticoagulante há duas semanas.'],
+['Sentiu dor de cabeça forte ou caiu?','Nenhuma dor de cabeça e não caí.']],
+f:[['Face e fala','Boca desviada para a esquerda e fala arrastada.'],
+['Força dos membros','Braço e perna direitos com força bem reduzida.']],
+e:[['Glicemia capilar','112 mg/dL.'],
+['Tomografia de crânio','Sem sinais de sangramento.'],
+['Eletrocardiograma','Fibrilação atrial.']],
+opcoes:['AVC isquêmico','AVC hemorrágico','Hipoglicemia','Paralisia facial periférica (de Bell)'],
+exp:'Déficit neurológico de início súbito, fibrilação atrial sem anticoagulação, glicemia normal e tomografia sem sangue apontam para AVC isquêmico. Na paralisia de Bell não haveria fraqueza no braço. Quanto antes o atendimento, maior a chance de reverter o quadro.'},
+
+{nome:'Sr. Osvaldo',idade:67,queixa:'“Tosse com catarro amarelo há quatro dias, febre e falta de ar. Do lado direito dói quando tusso.”',
+v:[['PA mmHg','126/78',0],['FC bpm','104',1],['Temp. °C','38,8',1],['SpO₂ %','92',1]],
+p:[['Como é a tosse?','Com catarro amarelo-esverdeado, e dói no lado direito do peito.'],
+['Você fuma?','Fumei por 40 anos e parei há dois.'],
+['Teve contato com alguém doente?','Meu neto estava com tosse e febre na semana passada.']],
+f:[['Ausculta pulmonar','Estertores crepitantes na base direita.'],
+['Percussão do tórax','Som maciço na base direita.']],
+e:[['Raio-X de tórax','Consolidação no lobo inferior direito.'],
+['Hemograma','Leucócitos 17.500/mm³ com desvio à esquerda.'],
+['Proteína C reativa','Elevada.']],
+opcoes:['Pneumonia comunitária','Embolia pulmonar','Insuficiência cardíaca descompensada','Tuberculose pulmonar'],
+exp:'Febre, tosse com catarro purulento, dor ao tossir, estertores e som maciço em uma base pulmonar, leucocitose e consolidação no raio-X indicam pneumonia comunitária. A evolução de apenas quatro dias torna a tuberculose menos provável.'}
+];
+
+const CUSTO={p:1,f:2,e:4},ROT={p:'Perguntar',f:'Examinar',e:'Exames'};
+let ordem=[],n=0,total=0,gasto=0,feitos={},aba='p',fase='intro',opcoes=[],acertou=false,pts=0,escolha='',hist=[];
+const $=s=>document.querySelector(s);
+const cur=()=>CASOS[ordem[n]];
+const vale=()=>Math.max(40,100-gasto*2);
+const qtd=(c,t)=>c[t].filter((_,k)=>feitos[t+k]).length;
+const NOTA='<p class="nota">Jogo educativo com casos fictícios. Não substitui avaliação médica.</p>';
+
+function embaralha(a){a=a.slice();for(let k=a.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[a[k],a[j]]=[a[j],a[k]]}return a}
+function comecar(){ordem=embaralha(CASOS.map((_,k)=>k));n=0;total=0;hist=[];novoCaso()}
+function novoCaso(){const c=cur();gasto=0;feitos={};aba='p';fase='jogo';opcoes=embaralha(c.opcoes.map((t,k)=>({t,ok:k===0})));render(true)}
+function mudaAba(a){aba=a;render()}
+function agir(t,k){feitos[t+k]=1;gasto+=CUSTO[t];render()}
+function abrirDiag(){fase='diag';render(true)}
+function voltar(){fase='jogo';render(true)}
+function responder(k){const o=opcoes[k];acertou=o.ok;escolha=o.t;pts=o.ok?vale():0;total+=pts;hist.push({dx:cur().opcoes[0],ok:o.ok,pts});fase='fim';render(true)}
+function proximo(){n++;if(n<CASOS.length){novoCaso()}else{fase='final';render(true)}}
+
+function hero(){
+  let h=`<div class="topo"><strong>Plantão</strong><span class="pts">${total} pts</span></div>`;
+  if(fase!=='intro')h+=`<div class="prog">${CASOS.map((_,k)=>`<i class="${k<n||(k===n&&fase==='fim')?'ok':k===n&&fase!=='final'?'at':''}"></i>`).join('')}</div>`;
+  if(fase==='intro')h+=`<h1>Descubra o diagnóstico de cada paciente</h1><p class="lead">${CASOS.length} casos para investigar, como num plantão de verdade.</p>`;
+  else if(fase==='final')h+=`<h1>Fim do plantão</h1>`;
+  else{
+    const c=cur(),ini=c.nome.replace(/^Sra?\.\s/,'')[0];
+    h+=`<div class="pac"><div class="mono">${ini}</div><div><b>${c.nome}, ${c.idade} anos</b><span>Caso ${n+1} de ${CASOS.length}</span></div></div>`;
+    if(fase==='jogo')h+=`<p class="queixa">${c.queixa}</p><div class="sinais">${c.v.map(x=>`<div class="${x[2]?'anormal':''}"><b>${x[1]}</b><span>${x[0]}</span></div>`).join('')}</div>`;
+  }
+  return `<header class="hero">${h}</header>`;
+}
+
+function corpo(){
+  if(fase==='intro')return `<ol class="passos"><li><div><b>Converse</b><span>Pergunte ao paciente sobre os sintomas e a história.</span></div></li><li><div><b>Examine e peça exames</b><span>Cada ação custa pontos, então escolha com cuidado.</span></div></li><li><div><b>Feche o diagnóstico</b><span>Acertar usando menos ações vale mais pontos.</span></div></li></ol><button class="btn cheio" onclick="comecar()">Começar plantão</button>${NOTA}`;
+  if(fase==='final'){
+    const p=total/(CASOS.length*100);
+    const nivel=p>=.8?'Plantonista de confiança':p>=.5?'Residente em boa evolução':'Hora de revisar os casos';
+    return `<div class="centro"><div class="grande">${total}</div><p class="sub">de ${CASOS.length*100} pontos possíveis</p><h2>${nivel}</h2></div><div class="painel">${hist.map(x=>`<div class="lin"><span>${x.ok?'✓':'✕'} ${x.dx}</span><b>${x.pts}</b></div>`).join('')}</div><button class="btn cheio" onclick="comecar()">Jogar de novo</button>${NOTA}`;
+  }
+  const c=cur();
+  if(fase==='jogo'){
+    return `<p class="sub">Toque para investigar. Cada ação desconta pontos deste caso.</p><div class="abas" role="tablist">${['p','f','e'].map(t=>`<button class="aba" role="tab" aria-selected="${aba===t}" onclick="mudaAba('${t}')">${ROT[t]}<small>${qtd(c,t)} de ${c[t].length}</small></button>`).join('')}</div>${c[aba].map((it,k)=>feitos[aba+k]?`<div class="item feito ${aba}"><b>${it[0]}</b><p>${it[1]}</p></div>`:`<button class="item" onclick="agir('${aba}',${k})"><span>${it[0]}</span><span class="chip">−${CUSTO[aba]}</span></button>`).join('')}`;
+  }
+  if(fase==='diag'){
+    const ach=['p','f','e'].flatMap(t=>c[t].map((it,k)=>feitos[t+k]?`<div class="item feito ${t}"><b>${it[0]}</b><p>${it[1]}</p></div>`:'')).join('');
+    return `<h2>O que você descobriu</h2>${ach||'<p class="sub">Você ainda não investigou nada.</p>'}<h2>Qual é o diagnóstico?</h2>${opcoes.map((o,k)=>`<button class="item" onclick="responder(${k})"><span>${o.t}</span></button>`).join('')}<button class="btn sec cheio" onclick="voltar()">Voltar e investigar mais</button>`;
+  }
+  return `<div class="centro"><div class="sel ${acertou?'':'erro'}">${acertou?'✓':'✕'}</div><h2>${acertou?'Diagnóstico correto':'Não foi dessa vez'}</h2><p class="sub">${acertou?'':'Você escolheu '+escolha+'. '}O diagnóstico era <b>${c.opcoes[0]}</b>.</p></div><div class="painel"><b>Por que</b><p>${c.exp}</p></div><div class="painel"><b>+${pts} pontos</b><p class="sub">Você usou ${Object.keys(feitos).length} ações neste caso.</p></div><button class="btn cheio" onclick="proximo()">${n+1<CASOS.length?'Próximo paciente':'Ver resultado'}</button>`;
+}
+
+function render(topo){
+  $('#jogo').innerHTML=hero()+`<main class="conteudo">${corpo()}</main>`+(fase==='jogo'?`<div class="barra"><div><small>Vale agora</small><b>${vale()} pts</b></div><button class="btn" onclick="abrirDiag()">Fechar diagnóstico</button></div>`:'');
+  if(topo)window.scrollTo(0,0);
+}
+render(true);
+</script>
+</body>
+</html>
